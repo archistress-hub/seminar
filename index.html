@@ -2725,7 +2725,11 @@ window.addEventListener('qmap-notes',draw);
 let t0=Date.now();function tick(){const s=Math.floor((Date.now()-t0)/1000);$('ppTime').textContent=String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0');const d=new Date();$('ppClock').textContent=String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')}
 setInterval(tick,1000);
 /* open audience */
-function openAud(){const url=location.href.split('#')[0].split('?')[0]+'?mode=audience#'+getState();try{peer=window.open(url,'qmap_audience','popup=yes,width=1280,height=720')}catch(e){peer=null}$('ppWarn').style.display=peer?'none':'block'}
+const GH='https://archistress-hub.github.io/seminar/';
+const inFrame=(()=>{try{return window.self!==window.top}catch(e){return true}})();
+const blocked=inFrame&&!/github\.io$/.test(location.hostname);
+function openGh(){const w=window.open(GH+'?mode=presenter#'+getState(),'_blank');const el=$('ppWarn');el.style.display='block';el.innerHTML=(w?'GitHub 발표 링크를 새 탭으로 열었어요. 그 탭에서 <b>청중 화면 열기</b>를 누르면 두 화면이 함께 넘어가요.':'새 탭이 열리지 않았어요.')+'<br>claude.ai 미리보기 안에서는 보안 때문에 청중 화면 창을 열 수 없어요. 발표자 모드는 <a href="'+GH+'" target="_blank" rel="noopener">'+GH+'</a> 또는 내려받은 HTML 파일에서 써 주세요.'}
+function openAud(){if(blocked){openGh();return}const url=location.href.split('#')[0].split('?')[0]+'?mode=audience#'+getState();try{peer=window.open(url,'qmap_audience','popup=yes,width=1280,height=720')}catch(e){peer=null}$('ppWarn').style.display=peer?'none':'block'}
 function enter(open){document.body.classList.add('presenter');t0=Date.now();tick();draw();if(window.__fit)window.__fit();if(open)openAud()}
 function leave(){document.body.classList.remove('presenter');if(window.__fit)window.__fit()}
 $('pmBtn').addEventListener('click',()=>enter(true));
