@@ -1160,6 +1160,34 @@ body.presenter #ppBar{display:flex;position:fixed;left:16px;bottom:12px;width:ca
 #ppBar .ck{color:#aeb8cf}
 #ppBar button{font:inherit;font-size:16px;font-weight:700;border:0;border-radius:20px;padding:8px 16px;background:#2d3a57;color:#fff;cursor:pointer}
 #ppBar button.ppbig{background:#3b5ba5;font-size:20px;padding:8px 22px}
+.nav button.tb{width:auto;padding:0 14px;border-radius:26px;font-size:15px;font-weight:700;display:flex;align-items:center;gap:4px;white-space:nowrap}
+.nav button.tb.on{background:var(--blue);color:#fff}
+body.audience .nav button#ntBtn,body.audience .nav button#prBtn,body.presenter .nav button#ntBtn{display:none}
+#noteDock{display:none}
+body.notes-on #noteDock{display:flex;flex-direction:column;position:fixed;left:0;right:0;bottom:0;height:32vh;background:#fbfaf6;border-top:3px solid #3b5ba5;z-index:90;box-shadow:0 -8px 24px rgba(0,0,0,.15)}
+body.presenter #noteDock{display:none!important}
+#noteDock .ndh{display:flex;align-items:center;gap:8px;padding:8px 18px;border-bottom:1px solid #e4e1d8;background:#fff}
+#noteDock .ndh b{flex:1;color:#1f3b63;font-size:17px}
+#noteDock button{font:inherit;border:1px solid #d6d9e2;background:#fff;border-radius:16px;padding:4px 12px;font-size:14px;font-weight:700;color:#1f3b63;cursor:pointer}
+#ndBody{flex:1;overflow:auto;padding:12px 26px 24px;font-size:19px;line-height:1.7;word-break:keep-all;columns:2 520px;column-gap:40px}
+#ndBody h3{font-size:.85em;color:#3b5ba5;margin:0 0 .5em;break-after:avoid}
+#ndBody p{margin:0 0 .8em;break-inside:avoid}
+#ndBody p.cue{font-size:.8em;color:#7a808c;background:#f0efe9;border-radius:8px;padding:.3em .7em}
+#printWrap{display:none}
+#prBusy{display:none;position:fixed;inset:0;background:rgba(255,255,255,.85);z-index:200;align-items:center;justify-content:center;font-size:24px;font-weight:700;color:#1f3b63}
+#prBusy.on{display:flex}
+@media print{
+@page{size:1920px 1080px;margin:0}
+html,body{width:1920px!important;height:auto!important;overflow:visible!important;background:#fff!important;margin:0!important}
+body>*:not(#stage){display:none!important}
+#stage{transform:none!important;position:static!important;width:1920px!important;height:auto!important;overflow:visible!important;box-shadow:none!important}
+#stage>*:not(#printWrap){display:none!important}
+#printWrap{display:block!important}
+#printWrap .pw{position:relative;width:1920px;height:1080px;overflow:hidden;break-after:page;page-break-after:always;background:#fff}
+#printWrap .pw .nav,#printWrap .pw .toc{display:none!important}
+#printWrap *{animation:none!important;transition:none!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+#printWrap .pwimg{position:absolute;left:0;top:0;width:1920px;height:1080px;display:block}
+}
 </style>
 </head>
 <body>
@@ -1866,7 +1894,7 @@ body.presenter #ppBar{display:flex;position:fixed;left:16px;bottom:12px;width:ca
   <button data-g="12"><em>06</em>논문쓰기</button>
   <button data-g="13"><em>07</em>논문 상상하기</button>
 <button id="tocExtra" data-t="extra"><em>08</em>기타 관심연구</button></nav>
-<div class="nav"><button id="prev" aria-label="이전 페이지">‹</button><span id="pno">1 / 14</span><button id="next" aria-label="다음 페이지">›</button><button id="pmBtn" title="발표자 모드: 이 창에 스크립트, 새 창에 청중 화면">🎤 발표자</button><button id="fs" aria-label="전체 화면" title="전체 화면 (F)"><span class="fi">⛶</span><span class="ft">전체화면</span></button></div>
+<div class="nav"><button id="prev" aria-label="이전 페이지">‹</button><span id="pno">1 / 14</span><button id="next" aria-label="다음 페이지">›</button><button id="ntBtn" class="tb" title="설명노트: 현재 장의 발표 스크립트 보기">📝 설명노트</button><button id="pmBtn" class="tb" title="발표자 모드: 이 창에 스크립트, 새 창에 청중 화면">🎤 발표자모드</button><button id="fs" aria-label="전체 화면" title="전체 화면 (F)"><span class="fi">⛶</span><span class="ft">전체화면</span></button><button id="prBtn" class="tb" title="인쇄 / PDF 저장: 전체 30장">🖨 인쇄/PDF</button></div>
 </div>
 <script>
 {
@@ -1875,6 +1903,7 @@ function fit(){
   const vv=window.visualViewport;
   const W=Math.max(1,document.documentElement.clientWidth||window.innerWidth);
   let H=Math.max(1,window.innerHeight||document.documentElement.clientHeight);
+  if(document.body.classList.contains('notes-on'))H=Math.max(200,H-Math.round(H*0.32));
   let s=Math.min(W/1920,H/1080);
   if(H<240&&W>H*4){s=W/1920;H=1080*s;document.body.style.height=H+'px'}else{document.body.style.height=''}
   if(document.body.classList.contains('presenter')){const aw=W*0.62-32,ah=H-110;s=Math.min(aw/1920,ah/1080);stage.style.transform='translate(16px,16px) scale('+s+')';return}
@@ -2700,6 +2729,41 @@ if(MODE==='presenter')enter(false);
 if(MODE==='audience'){document.body.classList.add('audience');post({qmap:1,hello:1})}
 }
 
+</script>
+<div id="noteDock" aria-label="설명노트"><div class="ndh"><b id="ndNow">-</b><button id="ndMinus">가−</button><button id="ndPlus">가+</button><button id="ndClose">닫기 ✕</button></div><div id="ndBody"></div></div><div id="prBusy">인쇄용 30장을 준비하고 있어요…</div>
+
+<script>
+{
+const $=id=>document.getElementById(id);const pno=$('pno'),ib=$('intro'),xb=$('extra'),stg=$('stage');
+const NOTES=()=>window.NOTES||window.NOTES_DEFAULT||{};
+const LABEL=k=>k[0]==='i'?'인트로 '+k.slice(1):k[0]==='x'?'기타 관심연구 '+k.slice(1):'본문 '+k.slice(1);
+const idx=b=>[...b.querySelectorAll('.isl')].findIndex(x=>x.classList.contains('on'))+1;
+function getState(){if(ib.classList.contains('on'))return 'i'+idx(ib);if(xb.classList.contains('on'))return 'x'+idx(xb);return 'p'+(parseInt(pno.textContent,10)||1)}
+function setState(k){const n=(parseInt(k.slice(1),10)||1)-1;if(k[0]==='i'){xb.classList.remove('on');stg.classList.remove('extra-on');window.introShow(n)}else if(k[0]==='x'){ib.classList.remove('on');stg.classList.remove('intro-on');window.extraShow(n)}else go(n)}
+const esc=s=>s.replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+const render=t=>(t||'').split(/\n\s*\n/).map(p=>p.trim()).filter(Boolean).map(p=>p.startsWith('## ')?'<h3>'+esc(p.slice(3))+'</h3>':'<p'+(p.startsWith('▶')?' class="cue"':'')+'>'+esc(p).replace(/\n/g,'<br>')+'</p>').join('');
+/* 설명노트 */
+const nb=$('ntBtn');
+function drawN(){if(!document.body.classList.contains('notes-on'))return;const k=getState();$('ndNow').textContent='설명노트 · '+LABEL(k);$('ndBody').innerHTML=render(NOTES()[k])||'<p class="cue">이 장의 설명노트가 없습니다.</p>';$('ndBody').scrollTop=0}
+function setN(on){document.body.classList.toggle('notes-on',on);nb.classList.toggle('on',on);try{localStorage.setItem('qmapNotes',on?'1':'0')}catch(e){}drawN();if(window.__fit)setTimeout(window.__fit,0)}
+nb.addEventListener('click',()=>setN(!document.body.classList.contains('notes-on')));$('ndClose').addEventListener('click',()=>setN(false));
+let nf=parseInt(localStorage.getItem('qmapNf')||'19',10);const applyNf=()=>{$('ndBody').style.fontSize=nf+'px';try{localStorage.setItem('qmapNf',nf)}catch(e){}};applyNf();
+$('ndPlus').addEventListener('click',()=>{nf=Math.min(34,nf+2);applyNf()});$('ndMinus').addEventListener('click',()=>{nf=Math.max(13,nf-2);applyNf()});
+new MutationObserver(drawN).observe(pno,{childList:true,characterData:true,subtree:true});
+/* 인쇄/PDF */
+const wait=ms=>new Promise(r=>setTimeout(r,ms));const raf=()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
+async function buildPrint(){const busy=$('prBusy');busy.classList.add('on');const keep=getState();const old=$('printWrap');if(old)old.remove();
+const wrap=document.createElement('div');wrap.id='printWrap';
+const addImg=src=>{const d=document.createElement('div');d.className='pw';const im=new Image();im.className='pwimg';im.src=src;d.appendChild(im);wrap.appendChild(d)};
+ib.querySelectorAll('.isl').forEach(im=>addImg(im.src));
+for(let i=0;i<14;i++){setState('p'+(i+1));await raf();await wait(420);const pg=stg.querySelector(':scope > .page.on');const d=document.createElement('div');d.className='pw';const c=pg.cloneNode(true);c.querySelectorAll('.nav,.toc').forEach(e=>e.remove());d.appendChild(c);wrap.appendChild(d)}
+xb.querySelectorAll('.isl').forEach(im=>addImg(im.src));
+setState(keep);stg.appendChild(wrap);await wait(300);busy.classList.remove('on');window.print()}
+window.addEventListener('afterprint',()=>{const w=$('printWrap');if(w)w.remove()});
+$('prBtn').addEventListener('click',()=>{buildPrint().catch(e=>{$('prBusy').classList.remove('on');console.error(e)})});
+window.__buildPrint=buildPrint;
+if(localStorage.getItem('qmapNotes')==='1'&&!document.body.classList.contains('presenter')&&!document.body.classList.contains('audience'))setN(true);
+}
 </script>
 </body>
 </html>
