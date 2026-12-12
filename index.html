@@ -1199,6 +1199,17 @@ body>*:not(#stage){display:none!important}
 #qEd .bar .msg{font-size:13px;color:#22745a;margin-left:4px}
 #qEd .help{font-size:13px;color:#7a808c;line-height:1.5}
 body.notes-on #ndBody.editing,#ppBody.editing{columns:auto}
+body.audience .nav button#edBtn,body.presenter .nav button#edBtn{display:none}
+#edBar{display:none}
+body.edit-on #edBar{display:flex;position:fixed;top:10px;left:50%;transform:translateX(-50%);z-index:150;background:#1f3b63;color:#fff;border-radius:28px;padding:8px 12px 8px 20px;gap:8px;align-items:center;box-shadow:0 8px 24px rgba(0,0,0,.25);font-size:14px;white-space:nowrap}
+#edBar b{font-size:15px}#edBar span{opacity:.8;margin-right:6px}
+#edBar button,#edBar a{font:inherit;font-size:13px;font-weight:700;border:0;border-radius:16px;padding:6px 12px;background:#2f4f82;color:#fff;cursor:pointer;text-decoration:none}
+#edBar button.pri{background:#ffd166;color:#1f3b63}
+#edBar .msg{font-style:normal;color:#ffd166;margin-left:4px}
+body.edit-on #stage [contenteditable="true"]{outline:1px dashed rgba(59,91,165,.35);outline-offset:2px;cursor:text}
+body.edit-on #stage [contenteditable="true"]:hover{outline:2px dashed #3b5ba5;background:rgba(255,209,102,.18)}
+body.edit-on #stage [contenteditable="true"]:focus{outline:2px solid #e67e22;background:rgba(255,209,102,.25)}
+body.edit-on #stage .toc{visibility:hidden}
 </style>
 </head>
 <body>
@@ -1905,7 +1916,7 @@ body.notes-on #ndBody.editing,#ppBody.editing{columns:auto}
   <button data-g="12"><em>06</em>논문쓰기</button>
   <button data-g="13"><em>07</em>논문 상상하기</button>
 <button id="tocExtra" data-t="extra"><em>08</em>기타 관심연구</button></nav>
-<div class="nav"><button id="prev" aria-label="이전 페이지">‹</button><span id="pno">1 / 14</span><button id="next" aria-label="다음 페이지">›</button><button id="ntBtn" class="tb" title="설명노트: 현재 장의 발표 스크립트 보기">설명노트</button><button id="pmBtn" class="tb" title="발표자 모드: 이 창에 스크립트, 새 창에 청중 화면">발표자모드</button><button id="fs" aria-label="전체 화면" title="전체 화면 (F)"><span class="fi">⛶</span><span class="ft">전체화면</span></button><button id="prBtn" class="tb" title="인쇄 / PDF 저장: 전체 30장">인쇄/PDF</button></div>
+<div class="nav"><button id="prev" aria-label="이전 페이지">‹</button><span id="pno">1 / 14</span><button id="next" aria-label="다음 페이지">›</button><button id="edBtn" class="tb" title="편집모드: 슬라이드 글자를 바로 고치기">편집모드</button><button id="ntBtn" class="tb" title="설명노트: 현재 장의 발표 스크립트 보기">설명노트</button><button id="pmBtn" class="tb" title="발표자 모드: 이 창에 스크립트, 새 창에 청중 화면">발표자모드</button><button id="fs" aria-label="전체 화면" title="전체 화면 (F)"><span class="fi">⛶</span><span class="ft">전체화면</span></button><button id="prBtn" class="tb" title="인쇄 / PDF 저장: 전체 30장">인쇄/PDF</button></div>
 </div>
 <script>
 {
@@ -2818,6 +2829,41 @@ function closeEd(body,btn){body.classList.remove('editing');btn.classList.remove
 $('ndEdit').addEventListener('click',()=>openEditor($('ndBody'),$('ndEdit'),getState));
 $('ppEdit').addEventListener('click',()=>{const q=$('ppTabQ').classList.contains('on');openEditor($('ppBody'),$('ppEdit'),()=>q?'qa':getState())});
 new MutationObserver(()=>{['ndBody','ppBody'].forEach(id=>{const b=$(id);if(b.classList.contains('editing')){const btn=$(id==='ndBody'?'ndEdit':'ppEdit');closeEd(b,btn)}})}).observe(pno,{childList:true,characterData:true,subtree:true});
+}
+</script>
+<script src="edits.js"></script>
+<script>
+/* 슬라이드 편집모드 */
+{
+const $=id=>document.getElementById(id);const stg=$('stage');
+const EXC='#intro,#extra,#zoomBox,#printWrap,.nav,.toc,script,style,button,svg';
+const own=el=>[...el.childNodes].some(n=>n.nodeType===3&&n.textContent.trim());
+function cands(){return [...stg.querySelectorAll('*')].filter(el=>!el.closest(EXC)&&own(el))}
+function keyOf(el,list){if(el.id)return '#'+el.id;const r=el.parentElement&&el.parentElement.closest('[id]');if(!r)return null;const same=list.filter(x=>!x.id&&x.parentElement&&x.parentElement.closest('[id]')===r);return r.id+'|'+same.indexOf(el)}
+function find(key,list){if(key[0]==='#')return document.getElementById(key.slice(1));const [rid,i]=key.split('|');const r=document.getElementById(rid);if(!r)return null;return list.filter(x=>!x.id&&x.parentElement&&x.parentElement.closest('[id]')===r)[+i]||null}
+const local=()=>{try{return JSON.parse(localStorage.getItem('qmapSlideEdits')||'{}')}catch(_){return {}}};
+const merged=()=>Object.assign({},window.EDITS||{},local());
+function applyAll(){const E=merged();const ks=Object.keys(E);if(!ks.length)return;const list=cands();ks.forEach(k=>{const el=find(k,list);if(el)el.innerHTML=E[k]})}
+window.addEventListener('load',()=>setTimeout(applyAll,200));
+let on=false,orig=new Map(),list=[];
+const bar=document.createElement('div');bar.id='edBar';bar.innerHTML='<b>편집모드</b><span>글자를 클릭해서 고치세요 · 저장하면 이 브라우저에 남아요</span><button data-a="save" class="pri">저장</button><button data-a="undo">이번 수정 취소</button><button data-a="export">edits.js 내려받기</button><a href="https://github.com/archistress-hub/seminar/upload/main" target="_blank" rel="noopener">GitHub에 올리기</a><button data-a="reset">전체 원래대로</button><button data-a="close">편집 끝</button><i class="msg"></i>';document.body.appendChild(bar);
+const msg=t=>{const m=bar.querySelector('.msg');m.textContent=t;clearTimeout(msg._t);msg._t=setTimeout(()=>m.textContent='',3000)};
+function enable(){on=true;document.body.classList.add('edit-on');$('edBtn').classList.add('on');list=cands();orig=new Map();list.forEach(el=>{orig.set(el,{h:el.innerHTML,t:sig(el)});el.setAttribute('contenteditable','true');el.setAttribute('spellcheck','false')})}
+function disable(){on=false;document.body.classList.remove('edit-on');$('edBtn').classList.remove('on');stg.querySelectorAll('[contenteditable]').forEach(el=>el.removeAttribute('contenteditable'))}
+const clean=h=>h.replace(/ contenteditable="true"/g,'').replace(/ spellcheck="false"/g,'');
+const sig=el=>[...el.childNodes].filter(n=>n.nodeType===3).map(n=>n.textContent).join('\u0001')+'#'+el.childNodes.length;
+function save(){const E=local();let n=0;list.forEach(el=>{if(!el.isConnected)return;const o=orig.get(el);if(o&&sig(el)!==o.t){const k=keyOf(el,list);if(k){E[k]=clean(el.innerHTML);o.t=sig(el);o.h=el.innerHTML;n++}}});localStorage.setItem('qmapSlideEdits',JSON.stringify(E));msg(n?n+'곳을 저장했어요':'바뀐 곳이 없어요')}
+function exportJs(){const out='// 슬라이드 글자 수정본 (편집모드에서 내려받음)\nwindow.EDITS = '+JSON.stringify(merged(),null,1)+';\n';const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([out],{type:'text/javascript;charset=utf-8'}));a.download='edits.js';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500)}
+let armed=0;
+bar.addEventListener('click',e=>{const a=e.target.dataset&&e.target.dataset.a;if(!a)return;
+ if(a==='save')save();
+ if(a==='undo'){list.forEach(el=>{const o=orig.get(el);if(o&&sig(el)!==o.t)el.innerHTML=o.h});msg('저장 안 한 수정을 되돌렸어요')}
+ if(a==='export'){save();exportJs();msg('edits.js를 내려받았어요. GitHub에 올리면 모든 기기에 반영돼요')}
+ if(a==='reset'){const t=Date.now();if(t-armed>4000){armed=t;msg('한 번 더 누르면 이 브라우저의 수정이 모두 지워져요');return}localStorage.removeItem('qmapSlideEdits');location.reload()}
+ if(a==='close'){save();disable()}
+});
+$('edBtn').addEventListener('click',()=>on?(save(),disable()):enable());
+stg.addEventListener('click',e=>{if(on&&e.target.closest('[contenteditable="true"]')&&e.target.closest('a'))e.preventDefault()},true);
 }
 </script>
 </body>
